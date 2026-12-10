@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import numpy as np
 import torch
+from torch.utils.data import DataLoader
 
 from mmengine.dataset import DefaultSampler, InfiniteSampler
 
@@ -86,6 +87,30 @@ class TestInfiniteSampler(TestCase):
     def setUp(self):
         self.data_length = 100
         self.dataset = list(range(self.data_length))
+
+    def test_reiterate_dataloader_after_break(self):
+        sampler = InfiniteSampler(self.dataset, shuffle=False, seed=42)
+        loader = DataLoader(self.dataset, batch_size=2, sampler=sampler)
+        batches = []
+        for _ in range(3):
+            for batch in loader:
+                batches.append(batch.tolist())
+                break
+        self.assertEqual(batches, [[0, 1], [2, 3], [4, 5]])
+
+    @patch('mmengine.dataset.sampler.get_dist_info', return_value=(1, 3))
+    def test_close_iterator_preserves_rank_stream(self, mock):
+        dataset = list(range(5))
+        sampler = InfiniteSampler(dataset, shuffle=True, seed=42)
+        first, second = iter(sampler), iter(sampler)
+        samples = [next(first), next(second)]
+        first.close()
+        samples.append(next(second))
+
+        generator = torch.Generator().manual_seed(42)
+        indices = torch.randperm(5, generator=generator).tolist()
+        indices.extend(torch.randperm(5, generator=generator).tolist())
+        self.assertEqual(samples, indices[1::3])
 
     @patch('mmengine.dataset.sampler.get_dist_info', return_value=(0, 1))
     def test_non_dist(self, mock):
