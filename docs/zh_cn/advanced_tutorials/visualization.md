@@ -231,6 +231,8 @@ visualizer.add_image('demo', visualizer.get_image(), step=1)
 visualizer.add_image('demo', visualizer.get_image(), step=3)
 ```
 
+在 `LocalVisBackend` 配置中设置 `img_save_format='jpg'` 即可保存 JPEG 图像。默认格式为 PNG。
+
 如果想使用其他后端，则只需要修改配置文件即可
 
 ```python

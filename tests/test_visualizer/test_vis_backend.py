@@ -6,6 +6,7 @@ import sys
 import warnings
 from unittest.mock import MagicMock, patch
 
+import cv2
 import numpy as np
 import pytest
 import torch
@@ -30,6 +31,9 @@ class TestLocalVisBackend:
         # 'scalar_save_file' format must be json
         with pytest.raises(AssertionError):
             LocalVisBackend('temp_dir', scalar_save_file='a.yaml')
+
+        with pytest.raises(ValueError, match='img_save_format'):
+            LocalVisBackend('temp_dir', img_save_format='json')
 
         local_vis_backend = VISBACKENDS.build(
             dict(type='LocalVisBackend', save_dir='temp_dir'))
@@ -61,6 +65,21 @@ class TestLocalVisBackend:
         assert os.path.exists(
             os.path.join(local_vis_backend._img_save_dir, 'img_2.png'))
         shutil.rmtree('temp_dir')
+
+    @pytest.mark.parametrize('image_format', ['jpg', 'jpeg'])
+    def test_add_jpeg_image(self, tmp_path, image_format):
+        backend = VISBACKENDS.build(
+            dict(
+                type='LocalVisBackend',
+                save_dir=str(tmp_path),
+                img_save_format=image_format))
+        image = np.full((16, 16, 3), (215, 42, 85), dtype=np.uint8)
+        backend.add_image('sample', image, step=3)
+
+        path = tmp_path / 'vis_image' / f'sample_3.{image_format}'
+        assert path.read_bytes().startswith(b'\xff\xd8')
+        rgb = cv2.cvtColor(cv2.imread(str(path)), cv2.COLOR_BGR2RGB)
+        np.testing.assert_allclose(rgb, image, atol=2)
 
     def test_add_scalar(self):
         local_vis_backend = LocalVisBackend('temp_dir')
