@@ -153,9 +153,8 @@ class InfiniteSampler(Sampler):
                                     self.world_size)
 
     def __iter__(self) -> Iterator[int]:
-        """Iterate the indices while keeping the shared rank stream open."""
-        for index in self.indices:
-            yield index
+        """Return an independently closable iterator over the rank stream."""
+        return (index for index in self.indices)
 
     def __len__(self) -> int:
         """Length of base dataset."""
