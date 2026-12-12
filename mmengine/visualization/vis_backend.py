@@ -194,17 +194,23 @@ class LocalVisBackend(BaseVisBackend):
             Defaults to 'config.py'.
         scalar_save_file (str):  The file name to save scalar values.
             Defaults to 'scalars.json'.
+        img_save_format (str): Image format for saved visualizations.
+            Supports 'png', 'jpg' and 'jpeg'. Defaults to 'png'.
     """
 
     def __init__(self,
                  save_dir: str,
                  img_save_dir: str = 'vis_image',
                  config_save_file: str = 'config.py',
-                 scalar_save_file: str = 'scalars.json'):
+                 scalar_save_file: str = 'scalars.json',
+                 img_save_format: str = 'png'):
         assert config_save_file.split('.')[-1] == 'py'
         assert scalar_save_file.split('.')[-1] == 'json'
+        if img_save_format not in ('png', 'jpg', 'jpeg'):
+            raise ValueError("img_save_format must be 'png', 'jpg' or 'jpeg'")
         super().__init__(save_dir)
         self._img_save_dir = img_save_dir
+        self._img_save_format = img_save_format
         self._config_save_file = config_save_file
         self._scalar_save_file = scalar_save_file
 
@@ -256,7 +262,7 @@ class LocalVisBackend(BaseVisBackend):
         assert image.dtype == np.uint8
         drawn_image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
         os.makedirs(self._img_save_dir, exist_ok=True)
-        save_file_name = f'{name}_{step}.png'
+        save_file_name = f'{name}_{step}.{self._img_save_format}'
         cv2.imwrite(osp.join(self._img_save_dir, save_file_name), drawn_image)
 
     @force_init_env

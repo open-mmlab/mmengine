@@ -234,6 +234,8 @@ visualizer.add_image('demo', visualizer.get_image(), step=1)
 visualizer.add_image('demo', visualizer.get_image(), step=3)
 ```
 
+To save JPEG images, set `img_save_format='jpg'` in the `LocalVisBackend` configuration. The default format is PNG.
+
 If you want to switch to other backends, you can change the configuration file like this:
 
 ```python
