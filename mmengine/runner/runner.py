@@ -2218,8 +2218,10 @@ class Runner:
             time=time.strftime('%Y%m%d_%H%M%S', time.localtime()),
             mmengine_version=mmengine.__version__ + get_git_hash())
 
-        if hasattr(self.train_dataloader.dataset, 'metainfo'):
-            meta.update(dataset_meta=self.train_dataloader.dataset.metainfo)
+        if self.train_loop is not None:
+            dataset = self.train_dataloader.dataset
+            if hasattr(dataset, 'metainfo'):
+                meta.update(dataset_meta=dataset.metainfo)
 
         if is_model_wrapper(self.model):
             model = self.model.module

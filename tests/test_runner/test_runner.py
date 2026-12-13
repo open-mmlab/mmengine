@@ -1861,6 +1861,25 @@ class TestRunner(TestCase):
             last_line = f.readlines()[-1]
             self.assertTrue(last_line.endswith('please be patient.\n'))
 
+    def test_val_only_saves_best_checkpoint(self):
+        cfg = copy.deepcopy(self.epoch_based_cfg)
+        cfg.experiment_name = 'test_val_only_saves_best_checkpoint'
+        for key in ('train_dataloader', 'train_cfg', 'optim_wrapper',
+                    'param_scheduler'):
+            cfg.pop(key)
+        cfg.default_hooks.checkpoint = dict(
+            type='CheckpointHook', save_best='acc')
+        runner = Runner.from_cfg(cfg)
+
+        self.assertEqual(runner.val(), dict(acc=1))
+
+        best_path = osp.join(runner.work_dir, 'best_acc_epoch_0.pth')
+        checkpoint = torch.load(best_path, weights_only=False)
+        self.assertEqual(runner.message_hub.get_info('best_ckpt'), best_path)
+        self.assertNotIn('dataset_meta', checkpoint['meta'])
+        self.assertNotIn('optimizer', checkpoint)
+        self.assertNotIn('param_schedulers', checkpoint)
+
     def test_val(self):
         cfg = copy.deepcopy(self.epoch_based_cfg)
         cfg.experiment_name = 'test_val1'
